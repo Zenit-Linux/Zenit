@@ -1,0 +1,31 @@
+# packages/zlb.list — pakiety obrazu Zenit Linux (składnia: docs/PACKAGES.md w zlb)
+# nazwa | @pattern:nazwa | -blokada | !usuń-po-instalacji | nazwa@repo | [warunek] nazwa | %include plik
+# Warunki: arch, profile, init, tag, base (tumbleweed|slowroll|leap), mode (none|fullscreen|live-desktop),
+#          atomic (yes|no), desktop (id środowiska)
+# Pakiet wydania bazy (openSUSE-release / Leap-release), instalator, środowisko, atomic i Z# dokłada zlb z manifestu.
+
+# baza
+filesystem glibc glibc-locale-base timezone
+bash coreutils util-linux findutils grep sed gawk less nano which procps psmisc
+zypper rpm shadow sudo
+
+# jądro, firmware, initramfs live
+kernel-default kernel-firmware-all dracut kmod udev
+[arch=x86_64] ucode-intel ucode-amd
+
+# sieć
+iproute2 iputils dhcpcd openssh-server ca-certificates ca-certificates-mozilla
+
+# bootloader i narzędzia obrazu (potrzebne w systemie docelowym)
+grub2
+[arch=x86_64] grub2-i386-pc grub2-x86_64-efi shim
+
+# system plików (instalator domyślnie Btrfs)
+btrfsprogs e2fsprogs xfsprogs dosfstools
+
+# toolchain dla zsc (zsi kompiluje natywnie przez LLVM); nazwy zweryfikuj na wybranej bazie
+[base!=leap] llvm clang lld
+gcc make
+
+# systemd bywa wciągany jako zależność: zpm (atrapa + blokady) albo, bez zpm, rpm -e --nodeps po instalacji
+[init=zenitd] !systemd
