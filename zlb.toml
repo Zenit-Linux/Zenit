@@ -1,1 +1,87 @@
+# zlb.toml — manifest Zenit Linux (budowany przez zlb — https://github.com/Zenit-Linux/zlb)
+# Pełna lista kluczy: docs/MANIFEST.md w repozytorium zlb. Wybory z workflow (.github/workflows/build.yml)
+# nadpisują poniższe wartości przez `zlb build --set klucz=wartość`, więc plik jest też poprawną konfiguracją lokalną.
 
+[distro]
+name = "Zenit Linux"
+id = "zenit"
+version = "2026.11"
+arch = "x86_64"
+hostname = "zenit"
+locale = "pl_PL.UTF-8"
+keymap = "pl"
+timezone = "Europe/Warsaw"
+# Baza openSUSE: tumbleweed | slowroll | leap  (leap wymaga base_version, np. "16.0")
+base = "tumbleweed"
+base_version = ""
+
+[build]
+formats = ["iso"]            # iso | squashfs | tar | rootfs
+compression = "zstd"
+compression_level = 19
+profile = "live"
+iso_name = "{id}-{version}-{arch}.iso"
+
+[packages]
+list = "packages/zlb.list"
+recommends = false
+manager = "auto"             # auto | zypper | zpm — auto: zpm dla obrazów bez systemd, gdy jest w PATH
+
+# ── init: zenitd (domyślnie) albo systemd ──
+[init]
+system = "zenitd"            # zenitd | systemd | custom | none
+source = "git"
+repo = "https://github.com/Zenit-Linux/zenitd.git"
+ref = "main"
+build = true                 # host musi mieć z# (z# build --release); CI buduje z# z Z-Sharp/wrapper przez zzc
+build_cmd = "z# build --release --backend gcc"
+compat = true                # systemctl/journalctl/reboot... jako aplety zenitd
+default_target = "multi-user"   # przy instalatorze zlb sam wybiera graphical
+enable = ["getty@tty1"]
+remove_systemd = true
+
+# ── system live ──
+[live]
+enabled = true
+user = "live"
+autologin = true
+groups = ["wheel", "audio", "video", "input"]
+
+[boot]
+bios = true
+uefi = true
+timeout = 5
+
+# ── instalator Zenit Linux (repozytorium Installer: Calamares + moduły Z#) ──
+#   mode = none          bez instalatora
+#   mode = fullscreen    po starcie pełnoekranowy instalator ZAMIAST środowiska graficznego
+#   mode = live-desktop  tryb live ze środowiskiem graficznym ([desktop] id) + instalator jako skrót
+[installer]
+mode = "fullscreen"
+source = "git"
+repo = "https://github.com/Zenit-Linux/Installer.git"
+ref = "main"
+dist = "dist"
+compile = "auto"             # moduł zenitdesktopjob.zsharp → natywna binarka zzc-em (CI: yes)
+
+# Środowisko graficzne trybu live — tylko dla installer.mode = "live-desktop" (id z katalogu instalatora: plasma, gnome, xfce, …).
+# Przy fullscreen/none musi zostać puste: środowisko wybiera wtedy użytkownik w samym instalatorze.
+[desktop]
+id = ""
+
+# ── wariant atomowy (root tylko do odczytu + migawki; transactional-update) ──
+[atomic]
+enabled = false
+secret_env = "ZLB_ATOMIC_SECRET"   # sekret do podpisu obrazu .atomic.sig (HMAC-SHA256); CI wstawia tu sekret repozytorium
+sign = true
+require_secret = false
+
+# ── interpreter Z# wbudowany w system: zsi + zsc w /usr/bin, rdzeń Z-Sharp w /usr/share/z-sharp ──
+[zsi]
+enabled = true
+org = "Zenit-Linux"
+tools = ["zsi", "zsc"]
+core = "git"
+core_repo = "https://github.com/Zenit-Linux/Z-Sharp.git"
+core_ref = "main"
+# wersje narzędzi: z Z#.toml każdego repozytorium (main); wymuszenie: [zsi.versions] zsi = "0.1.0"
