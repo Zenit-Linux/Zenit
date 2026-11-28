@@ -1,1 +1,186 @@
+name: Zenit Linux ISO
 
+# Ręczna budowa obrazu Zenit Linux (Actions → Run workflow). Każdy wybór odpowiada kluczowi manifestu zlb.toml.
+on:
+  workflow_dispatch:
+    inputs:
+      installer_mode:
+        description: "Instalator: fullscreen = po starcie pełnoekranowy instalator zamiast środowiska graficznego; live-desktop = tryb live ze środowiskiem graficznym + instalator jako skrót; none = bez instalatora"
+        type: choice
+        default: fullscreen
+        options:
+          - fullscreen
+          - live-desktop
+          - none
+      desktop:
+        description: "Środowisko graficzne trybu live — TYLKO dla installer_mode=live-desktop (przy fullscreen/none zostaw none: środowisko wybiera użytkownik w instalatorze)"
+        type: choice
+        default: none
+        options:
+          - none
+          - plasma
+          - gnome
+          - xfce
+          - wayfire
+          - cosmic
+          - lxde
+          - lxqt
+          - mate
+          - cinnamon
+          - budgie
+          - enlightenment
+          - sway
+          - hyprland
+          - i3
+          - openbox
+          - fluxbox
+          - icewm
+          - jwm
+          - awesome
+          - bspwm
+          - qtile
+          - labwc
+      zlb_source:
+        description: "zlb: release = gotowa binarka z wydania; source = sklonuj repozytorium i zbuduj zzc"
+        type: choice
+        default: release
+        options:
+          - release
+          - source
+      zlb_version:
+        description: "zlb (release): wersja wydania, np. 0.2.0 (puste = wersja z Z#.toml repozytorium zlb). Pobiera: github.com/Zenit-Linux/zlb/releases/download/<wersja>/zlb"
+        type: string
+        default: ""
+      zlb_ref:
+        description: "zlb (source): gałąź lub tag repozytorium Zenit-Linux/zlb"
+        type: string
+        default: main
+      base:
+        description: "Na jakim openSUSE bazuje Zenit Linux"
+        type: choice
+        default: tumbleweed
+        options:
+          - tumbleweed
+          - leap
+          - slowroll
+      leap_version:
+        description: "Wersja Leap (tylko base=leap), np. 16.0"
+        type: string
+        default: "16.0"
+      mode:
+        description: "System: normal = mutowalny; atomic = niemutowalny (root tylko do odczytu, transactional-update) — wymaga sekretu/zmiennej repozytorium (patrz atomic_name)"
+        type: choice
+        default: normal
+        options:
+          - normal
+          - atomic
+      atomic_name:
+        description: "Nazwa sekretu LUB zmiennej repozytorium wymaganej w trybie atomic (puste = ZENIT_ATOMIC). Wartość = klucz podpisu obrazu (.atomic.sig)"
+        type: string
+        default: ""
+      init:
+        description: "Init systemu: zenitd albo systemd"
+        type: choice
+        default: zenitd
+        options:
+          - zenitd
+          - systemd
+      host_image:
+        description: "Obraz kontenera budującego (puste = tumbleweed dla tumbleweed/slowroll, leap:<wersja> dla leap)"
+        type: string
+        default: ""
+      zenit_version:
+        description: "Wersja Zenit Linux (puste = distro.version z zlb.toml)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zenit-iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      # nazwa sekretu/zmiennej atomic: z inputu albo ZENIT_ATOMIC
+      ATOMIC_NAME: ${{ inputs.atomic_name != '' && inputs.atomic_name || 'ZENIT_ATOMIC' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Walidacja wyborów
+        id: v
+        env:
+          INSTALLER_MODE: ${{ inputs.installer_mode }}
+          DESKTOP: ${{ inputs.desktop }}
+          BASE: ${{ inputs.base }}
+          LEAP_VERSION: ${{ inputs.leap_version }}
+          MODE: ${{ inputs.mode }}
+          INIT: ${{ inputs.init }}
+          ZLB_SOURCE: ${{ inputs.zlb_source }}
+          ZLB_VERSION: ${{ inputs.zlb_version }}
+          # sekret ma pierwszeństwo przed zmienną repozytorium o tej samej nazwie
+          ATOMIC_VALUE: ${{ secrets[env.ATOMIC_NAME] != '' && secrets[env.ATOMIC_NAME] || vars[env.ATOMIC_NAME] }}
+        run: bash scripts/ci/validate.sh | tee -a "$GITHUB_OUTPUT"
+
+      - name: Obraz kontenera budującego
+        id: host
+        env:
+          HOST_IMAGE: ${{ inputs.host_image }}
+          BASE: ${{ inputs.base }}
+          LEAP_VERSION: ${{ inputs.leap_version }}
+        run: |
+          img="$HOST_IMAGE"
+          if [ -z "$img" ]; then
+            if [ "$BASE" = leap ]; then img="registry.opensuse.org/opensuse/leap:${LEAP_VERSION}"
+            else img="registry.opensuse.org/opensuse/tumbleweed:latest"; fi
+          fi
+          echo "image=$img" >> "$GITHUB_OUTPUT"
+          echo "Kontener budujący: $img"
+
+      - name: Budowa (kontener openSUSE, --privileged)
+        env:
+          BASE: ${{ inputs.base }}
+          LEAP_VERSION: ${{ inputs.leap_version }}
+          INIT: ${{ inputs.init }}
+          INSTALLER_MODE: ${{ inputs.installer_mode }}
+          DESKTOP: ${{ inputs.desktop }}
+          ATOMIC: ${{ steps.v.outputs.atomic }}
+          ZLB_SOURCE: ${{ inputs.zlb_source }}
+          ZLB_VERSION: ${{ inputs.zlb_version }}
+          ZLB_REF: ${{ inputs.zlb_ref }}
+          ZENIT_VERSION: ${{ inputs.zenit_version }}
+          ORG: ${{ github.repository_owner }}
+          HOST_IMAGE_RESOLVED: ${{ steps.host.outputs.image }}
+          ZLB_ATOMIC_SECRET: ${{ secrets[env.ATOMIC_NAME] != '' && secrets[env.ATOMIC_NAME] || vars[env.ATOMIC_NAME] }}
+        run: |
+          docker run --rm --privileged -v "$GITHUB_WORKSPACE":/work \
+            -e BASE -e LEAP_VERSION -e INIT -e INSTALLER_MODE -e DESKTOP -e ATOMIC \
+            -e ZLB_SOURCE -e ZLB_VERSION -e ZLB_REF -e ZENIT_VERSION -e ORG -e ZLB_ATOMIC_SECRET \
+            "$HOST_IMAGE_RESOLVED" bash /work/scripts/ci/build.sh
+
+      - name: Podsumowanie
+        if: always()
+        run: |
+          {
+            echo "### Zenit Linux"
+            echo "| wybór | wartość |"; echo "|---|---|"
+            echo "| baza | ${{ inputs.base }} ${{ inputs.base == 'leap' && inputs.leap_version || '' }} |"
+            echo "| system | ${{ inputs.mode }} |"
+            echo "| init | ${{ inputs.init }} |"
+            echo "| instalator | ${{ inputs.installer_mode }} |"
+            echo "| środowisko live | ${{ inputs.desktop }} |"
+            echo "| zlb | ${{ inputs.zlb_source }} ${{ inputs.zlb_source == 'release' && inputs.zlb_version || inputs.zlb_ref }} |"
+            ls -lh out 2>/dev/null | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Artefakty (ISO, sumy, podpis, lista pakietów)
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenit-${{ inputs.base }}-${{ inputs.init }}-${{ inputs.mode }}-${{ inputs.installer_mode }}
+          path: out/*
+          if-no-files-found: error
+          retention-days: 14
