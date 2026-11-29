@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Walidacja wyborów z workflow (uruchamiana na runnerze przed budową). Zmienne wejściowe:
-#   INSTALLER_MODE DESKTOP BASE LEAP_VERSION MODE ATOMIC_NAME ATOMIC_VALUE ZLB_SOURCE ZLB_VERSION INIT
+#   INSTALLER_MODE DESKTOP BASE LEAP_VERSION MODE ATOMIC_NAME ATOMIC_VALUE ZLB_SOURCE ZLB_VERSION INIT ZTOOLS_SOURCE
 # Wypisuje na stdout (do $GITHUB_OUTPUT): atomic=true|false, atomic_name=<nazwa>.
 set -euo pipefail
 err() { echo "::error::$*"; exit 1; }
@@ -16,6 +16,7 @@ fi
 case "$BASE" in tumbleweed|slowroll) ;; leap) [[ "${LEAP_VERSION:-}" =~ ^[0-9]+\.[0-9]+$ ]] || err "base=leap wymaga leap_version w formacie X.Y (np. 16.0).";; *) err "base: tumbleweed | slowroll | leap";; esac
 case "$INIT" in zenitd|systemd) ;; *) err "init: zenitd | systemd";; esac
 case "$ZLB_SOURCE" in release|source) ;; *) err "zlb_source: release | source";; esac
+case "${ZTOOLS_SOURCE:-release}" in release|source) ;; *) err "ztools_source: release | source";; esac
 
 atomic=false
 name="${ATOMIC_NAME:-}"; [ -n "$name" ] || name="ZENIT_ATOMIC"
