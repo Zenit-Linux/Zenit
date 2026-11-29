@@ -65,7 +65,7 @@ fi
 log "zsc ← ziarno zsc ${seedver}"
 if "$seed/zsc" build "$src/zsc/src/main.zsharp" -o "$out/zsc" >&2 && chmod +x "$out/zsc" && smoke zsc; then mark zsc "ziarno zsc (LLVM)"
 else
-  warn "zsc: budowa ziarnem nie powiodła się (brak LLVM >= 21?) — buduję świeżym zzc"
+  warn "zsc: ziarno ${seedver} nie zbudowało obecnych źródeł zsc (zbyt stare lub brak LLVM >= 21) — buduję świeżym zzc (oczekiwane)"
   rm -f "$out/zsc"
   "$ZZC" "$src/zsc/src/main.zsharp" -o "$out/zsc" >&2; chmod +x "$out/zsc"; smoke zsc; mark zsc "zzc (fallback)"
 fi
