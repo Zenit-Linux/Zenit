@@ -62,6 +62,8 @@ source = "git"
 repo = "https://github.com/Zenit-Linux/Installer.git"
 ref = "main"
 dist = "dist"
+# pakiety trybu fullscreen: `yad` nie istnieje w repozytoriach Tumbleweed — ekran wyboru używa `zenity`
+fullscreen_packages = ["openbox", "sddm", "zenity", "xsetroot", "xset", "xorg-x11-server", "xf86-input-libinput"]
 compile = "auto"             # moduł zenitdesktopjob.zsharp → natywna binarka zzc-em (CI: yes)
 
 # Środowisko graficzne trybu live — tylko dla installer.mode = "live-desktop" (id z katalogu instalatora: plasma, gnome, xfce, …).
