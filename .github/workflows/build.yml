@@ -41,9 +41,9 @@ on:
           - qtile
           - labwc
       zlb_source:
-        description: "zlb: release = gotowa binarka z wydania; source = sklonuj repozytorium i zbuduj zzc"
+        description: "zlb: release = gotowa binarka z wydania (musi istnieć wydanie o wersji z Z#.toml); source = sklonuj repozytorium i zbuduj zzc (domyślnie, bo wydane zlb 0.1.0 jest niezgodne z manifestem)"
         type: choice
-        default: release
+        default: source
         options:
           - release
           - source
@@ -55,6 +55,21 @@ on:
         description: "zlb (source): gałąź lub tag repozytorium Zenit-Linux/zlb"
         type: string
         default: main
+      ztools_source:
+        description: "Toolchain Z# (zzc, zsc, zst, zsi): release = gotowe binarki z wydań (jeśli brak wydania dla wersji z Z#.toml → wersja zapasowa 0.0.1/latest); source = pobierz ziarno 0.0.1 (zzc, zsc, zst) i zbuduj narzędzia ze źródeł (zsi buduje zzc)"
+        type: choice
+        default: release
+        options:
+          - release
+          - source
+      ztools_ref:
+        description: "Toolchain Z# (source): gałąź lub tag repozytoriów zzc/zsc/zst/zsi"
+        type: string
+        default: main
+      ztools_seed_version:
+        description: "Toolchain Z# (source): wersja binarek-ziaren zzc/zsc/zst; (release): wersja zapasowa, gdy brak wydania z Z#.toml"
+        type: string
+        default: "0.0.1"
       base:
         description: "Na jakim openSUSE bazuje Zenit Linux"
         type: choice
@@ -122,6 +137,7 @@ jobs:
           INIT: ${{ inputs.init }}
           ZLB_SOURCE: ${{ inputs.zlb_source }}
           ZLB_VERSION: ${{ inputs.zlb_version }}
+          ZTOOLS_SOURCE: ${{ inputs.ztools_source }}
           # sekret ma pierwszeństwo przed zmienną repozytorium o tej samej nazwie
           ATOMIC_VALUE: ${{ secrets[env.ATOMIC_NAME] != '' && secrets[env.ATOMIC_NAME] || vars[env.ATOMIC_NAME] }}
         run: bash scripts/ci/validate.sh | tee -a "$GITHUB_OUTPUT"
@@ -152,6 +168,9 @@ jobs:
           ZLB_SOURCE: ${{ inputs.zlb_source }}
           ZLB_VERSION: ${{ inputs.zlb_version }}
           ZLB_REF: ${{ inputs.zlb_ref }}
+          ZTOOLS_SOURCE: ${{ inputs.ztools_source }}
+          ZTOOLS_REF: ${{ inputs.ztools_ref }}
+          ZTOOLS_SEED_VERSION: ${{ inputs.ztools_seed_version }}
           ZENIT_VERSION: ${{ inputs.zenit_version }}
           ORG: ${{ github.repository_owner }}
           HOST_IMAGE_RESOLVED: ${{ steps.host.outputs.image }}
@@ -159,7 +178,7 @@ jobs:
         run: |
           docker run --rm --privileged -v "$GITHUB_WORKSPACE":/work \
             -e BASE -e LEAP_VERSION -e INIT -e INSTALLER_MODE -e DESKTOP -e ATOMIC \
-            -e ZLB_SOURCE -e ZLB_VERSION -e ZLB_REF -e ZENIT_VERSION -e ORG -e ZLB_ATOMIC_SECRET \
+            -e ZLB_SOURCE -e ZLB_VERSION -e ZLB_REF -e ZTOOLS_SOURCE -e ZTOOLS_REF -e ZTOOLS_SEED_VERSION -e ZENIT_VERSION -e ORG -e ZLB_ATOMIC_SECRET \
             "$HOST_IMAGE_RESOLVED" bash /work/scripts/ci/build.sh
 
       - name: Podsumowanie
@@ -173,6 +192,7 @@ jobs:
             echo "| init | ${{ inputs.init }} |"
             echo "| instalator | ${{ inputs.installer_mode }} |"
             echo "| środowisko live | ${{ inputs.desktop }} |"
+            echo "| toolchain Z# | ${{ inputs.ztools_source }} ${{ inputs.ztools_source == 'source' && format('(ziarno {0}, ref {1})', inputs.ztools_seed_version, inputs.ztools_ref) || '' }} |"
             echo "| zlb | ${{ inputs.zlb_source }} ${{ inputs.zlb_source == 'release' && inputs.zlb_version || inputs.zlb_ref }} |"
             ls -lh out 2>/dev/null | sed 's/^/    /'
           } >> "$GITHUB_STEP_SUMMARY"
