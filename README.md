@@ -12,7 +12,10 @@ budowany narzędziem [zlb](https://github.com/Zenit-Linux/zlb), z instalatorem [
 |---|---|---|
 | `installer_mode` | `fullscreen` · `live-desktop` · `none` | **fullscreen** – po starcie od razu pełnoekranowy instalator *zamiast* środowiska graficznego. **live-desktop** – tryb live ze środowiskiem graficznym + instalator jako skrót. **none** – bez instalatora. Używana jest gotowa konfiguracja z repo Installer (`dist/`). |
 | `desktop` | `none` + 22 środowiska (plasma, gnome, xfce, …) | Środowisko trybu live. **Tylko dla `live-desktop`** (wtedy wymagane); przy `fullscreen`/`none` musi zostać `none` — workflow zgłasza błąd, bo środowisko wybiera wtedy użytkownik w instalatorze. |
-| `zlb_source` | `release` · `source` | **release** – pobiera `https://github.com/Zenit-Linux/zlb/releases/download/<zlb_version>/zlb`. **source** – klonuje `https://github.com/Zenit-Linux/zlb.git` (`zlb_ref`) i buduje `zzc`. |
+| `ztools_source` | `release` · `source` | Skąd toolchain Z# (`zzc`, `zsc`, `zst`, `zsi`). **release** – gotowe binarki z wydań; gdy wydanie o wersji z `Z#.toml` nie istnieje (np. `main` ma 0.1.0, a opublikowano tylko `v0.0.1`), używana jest wersja zapasowa `ztools_seed_version`, a w ostateczności „latest release”. **source** – pobiera binarki-ziarna `ztools_seed_version` (0.0.1) narzędzi `zzc`, `zsc`, `zst` i buduje każde ze źródeł (`ztools_ref`); `zsi` buduje świeży `zzc`. |
+| `ztools_ref` | tekst (`main`) | Gałąź/tag repozytoriów `zzc`, `zsc`, `zst`, `zsi` (tylko `source`). |
+| `ztools_seed_version` | tekst (`0.0.1`) | Wersja ziaren (`source`) / wersja zapasowa (`release`). |
+| `zlb_source` | `source` (domyślnie) · `release` | **source** – klonuje `https://github.com/Zenit-Linux/zlb.git` (`zlb_ref`) i buduje `zzc`. **release** – pobiera `…/zlb/releases/download/<zlb_version>/zlb`; bez zastępstw, bo zlb 0.1.0 z v0.0.1 odrzuca manifest tej dystrybucji — brak wydania = czytelny błąd. |
 | `zlb_version` | tekst | Wersja wydania zlb (dla `release`). Puste = pole `version` z `Z#.toml` repo zlb. |
 | `base` | `tumbleweed` · `leap` · `slowroll` | Baza openSUSE (repozytoria, pakiet wydania). Dla `leap` podaj też `leap_version` (np. `16.0`). |
 | `mode` | `normal` · `atomic` | **normal** – mutowalny. **atomic** – niemutowalny: root tylko do odczytu, zmiany przez `transactional-update` (`zenit-atomic`), migawki snapper. |
@@ -31,8 +34,11 @@ Wartość jest kluczem **podpisu obrazu**: obok ISO powstaje `*.atomic.sig` = HM
 
 1. `scripts/ci/validate.sh` — sprawdza kombinacje wyborów i obecność sekretu.
 2. Kontener openSUSE (`--privileged`): Tumbleweed dla tumbleweed/slowroll, `leap:<wersja>` dla Leap (nadpisanie: `host_image`).
-3. `scripts/ci/fetch-tool.sh` — pobiera `zzc`, `zsi`, `zsc`, `zlb` z `releases/download/<wersja>/<narzędzie>`, gdzie wersja to `[package] version`
-   z `Z#.toml` danego repozytorium (próbowane tagi `X.Y.Z` i `vX.Y.Z`). Klonuje Z-Sharp (`ZS_HOME`), buduje `z#` (dla zenitd).
+3. Klonuje Z-Sharp (`ZS_HOME`). Toolchain Z# zależnie od `ztools_source`:
+   * `release` — `scripts/ci/fetch-tool.sh` pobiera `zzc`, `zsi`, `zsc` z `releases/download/<wersja>/<narzędzie>` (wersja z `Z#.toml`; tagi `X.Y.Z` i `vX.Y.Z`;
+     brak wydania → wersja zapasowa → latest; plik musi być binarką ELF),
+   * `source` — `scripts/ci/build-ztools.sh`: ziarna 0.0.1 → budowa `zzc`, `zst`, `zsc` ze źródeł (zst/zsc: gdy budowa ziarnem zawiedzie, fallback na świeży `zzc`), `zsi` przez `zzc`.
+   Potem buduje `z#` (dla zenitd) i pobiera/buduje `zlb`. Skrypty są wołane przez `bash`, więc nie zależą od bitu wykonywalnego.
 4. `zlb check` → `zlb build` → `zlb verify`; wynik (`.iso`, `.sha256`, `.packages`, `.atomic.sig`) trafia do artefaktów.
 
 ## Interpreter Z# w systemie
@@ -55,7 +61,7 @@ zlb.toml                  manifest (domyślnie: Tumbleweed, zenitd, instalator f
 packages/zlb.list         pakiety obrazu (warunki [base=…] [mode=…] [atomic=…] [desktop=…])
 includes.chroot/          pliki nakładane na system
 hooks/, after.packages/   skrypty w chroot / na hoście
-scripts/ci/               skrypty workflow (validate / fetch-tool / build)
+scripts/ci/               skrypty workflow (validate / fetch-tool / build-ztools / build)
 .github/workflows/build.yml
 ```
 
