@@ -71,3 +71,12 @@ scripts/ci/               skrypty workflow (validate / fetch-tool / build-ztools
 * Nazwy pakietów toolchainu LLVM (`llvm clang lld`), wymaganego przez `zsc`, oraz istnienie binarki `zsc` w wydaniach (bez niej obraz dostaje tylko `zsi`).
 * Obraz kontenera Leap (`registry.opensuse.org/opensuse/leap:<wersja>`) i działanie `zenitd` na graphical.target.
 * Wariant atomowy i zenitd w instalatorze nie były uruchamiane na prawdziwym sprzęcie/VM.
+
+## Konta w obrazie live
+
+| konto | hasło |
+|---|---|
+| `live` (autologin SDDM, konsola tty) | `live` |
+| `root` | `zenit` |
+
+Hasła są jawne (obraz live); zmień je w `zlb.toml` (`[live] password_hash`, `[users] root_password_hash`, hash: `openssl passwd -6`). Zainstalowany system dostaje własne hasło roota z instalatora.
