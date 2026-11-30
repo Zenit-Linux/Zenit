@@ -1,7 +1,3 @@
-# zlb.toml — manifest Zenit Linux (budowany przez zlb — https://github.com/Zenit-Linux/zlb)
-# Pełna lista kluczy: docs/MANIFEST.md w repozytorium zlb. Wybory z workflow (.github/workflows/build.yml)
-# nadpisują poniższe wartości przez `zlb build --set klucz=wartość`, więc plik jest też poprawną konfiguracją lokalną.
-
 [distro]
 name = "Zenit Linux"
 id = "zenit"
@@ -53,7 +49,7 @@ user = "live"
 # hasło konta live: "live" (logowanie na konsoli tty / awaryjnie). Puste = konto bez hasła, a PAM w openSUSE odrzuca puste hasła.
 password_hash = "$6$zenitlive$EHedq9i4wMzjye/WIqI3o55jF62JNrZEG9p20iJkKCS8NB4OQKEqH4gunmQvWKTvjfdepionhfrxTlvYQlv6n."
 autologin = true
-groups = ["wheel", "audio", "video", "input"]
+groups = ["wheel", "audio", "video", "input", "systemd-journal"]
 
 [boot]
 bios = true
@@ -71,7 +67,7 @@ repo = "https://github.com/Zenit-Linux/Installer.git"
 ref = "main"
 dist = "dist"
 # pakiety trybu fullscreen: `yad` nie istnieje w repozytoriach Tumbleweed — ekran wyboru używa `zenity`
-fullscreen_packages = ["openbox", "sddm", "zenity", "xsetroot", "xset", "xorg-x11-server", "xf86-input-libinput"]
+fullscreen_packages = ["openbox", "sddm", "zenity", "dejavu-fonts", "xsetroot", "xset", "xorg-x11-server", "xf86-input-libinput"]
 compile = "auto"             # moduł zenitdesktopjob.zsharp → natywna binarka zzc-em (CI: yes)
 
 # Środowisko graficzne trybu live — tylko dla installer.mode = "live-desktop" (id z katalogu instalatora: plasma, gnome, xfce, …).
