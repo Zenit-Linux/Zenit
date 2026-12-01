@@ -14,6 +14,8 @@ kernel-default kernel-firmware-all dracut kmod udev
 # dracut: moduł dmsquash-live wymaga modułu `dm` (dmsetup + reguły udev) oraz img-lib (tar/gzip/cpio/xz) — bez nich
 # dracut kończy się błędem „Module 'dmsquash-live' depends on module 'dm', which can't be installed"; --no-recommends ich nie dociąga
 device-mapper tar gzip cpio xz
+# locale pl_PL.UTF-8 (zlb.toml: distro.locale) — bez glibc-locale: „setlocale: cannot change locale” w każdej powłoce i w Openboxie
+glibc-locale
 [arch=x86_64] ucode-intel ucode-amd
 
 # sieć
