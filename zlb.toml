@@ -1,3 +1,7 @@
+# zlb.toml — manifest Zenit Linux (budowany przez zlb — https://github.com/Zenit-Linux/zlb)
+# Pełna lista kluczy: docs/MANIFEST.md w repozytorium zlb. Wybory z workflow (.github/workflows/build.yml)
+# nadpisują poniższe wartości przez `zlb build --set klucz=wartość`, więc plik jest też poprawną konfiguracją lokalną.
+
 [distro]
 name = "Zenit Linux"
 id = "zenit"
@@ -69,6 +73,8 @@ dist = "dist"
 # pakiety trybu fullscreen: `yad` nie istnieje w repozytoriach Tumbleweed — ekran wyboru używa `zenity`
 fullscreen_packages = ["openbox", "sddm", "zenity", "dejavu-fonts", "xsetroot", "xset", "xorg-x11-server", "xf86-input-libinput"]
 compile = "auto"             # moduł zenitdesktopjob.zsharp → natywna binarka zzc-em (CI: yes)
+# logo marki dla Calamares (pobierane przy budowie; adres „blob” z GitHuba zamieniany na raw). Dopóki pliku pod adresem nie ma, zlb wstawia znak zastępczy.
+logo_url = "https://github.com/Zenit-Linux/website/blob/main/images/logo.png"
 
 # Środowisko graficzne trybu live — tylko dla installer.mode = "live-desktop" (id z katalogu instalatora: plasma, gnome, xfce, …).
 # Przy fullscreen/none musi zostać puste: środowisko wybiera wtedy użytkownik w samym instalatorze.
