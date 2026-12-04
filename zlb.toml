@@ -72,7 +72,7 @@ ref = "main"
 dist = "dist"
 # pakiety trybu fullscreen: `yad` nie istnieje w repozytoriach Tumbleweed — ekran wyboru używa `zenity`
 fullscreen_packages = ["openbox", "sddm", "zenity", "dejavu-fonts", "xsetroot", "xset", "xorg-x11-server", "xf86-input-libinput"]
-compile = "auto"             # moduł zenitdesktopjob.zsharp → natywna binarka zzc-em (CI: yes)
+compile = "auto"             # skrypty /usr/bin/zenit-* (#!/usr/bin/zsi) → natywne binarki zzc-em (CI: yes)
 # logo marki dla Calamares (pobierane przy budowie; adres „blob” z GitHuba zamieniany na raw). Dopóki pliku pod adresem nie ma, zlb wstawia znak zastępczy.
 logo_url = "https://github.com/Zenit-Linux/website/blob/main/images/logo.png"
 
