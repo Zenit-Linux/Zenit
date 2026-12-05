@@ -20,6 +20,11 @@ glibc-locale
 
 # sieć
 iproute2 iputils dhcpcd openssh-server ca-certificates ca-certificates-mozilla
+# NetworkManager: nmcli + nmtui (konfiguracja sieci na konsoli i w instalatorze, Ctrl+Alt+N). packages.recommends = false, więc
+# wpa_supplicant (Wi-Fi), iw, wireless-regdb i D-Bus trzeba wymienić jawnie.
+NetworkManager NetworkManager-tui wpa_supplicant iw wireless-regdb dbus-1
+# openvt/chvt: konsola z odliczaniem po zamknięciu instalatora (zenit-installer-exit)
+kbd
 
 # bootloader i narzędzia obrazu (potrzebne w systemie docelowym)
 grub2
