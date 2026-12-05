@@ -80,3 +80,5 @@ scripts/ci/               skrypty workflow (validate / fetch-tool / build-ztools
 | `root` | `zenit` |
 
 Hasła są jawne (obraz live); zmień je w `zlb.toml` (`[live] password_hash`, `[users] root_password_hash`, hash: `openssl passwd -6`). Zainstalowany system dostaje własne hasło roota z instalatora.
+
+> **Autologin SDDM na openSUSE:** zlb zapisuje `DISPLAYMANAGER_AUTOLOGIN="live"` w `/etc/sysconfig/displaymanager` (łatka openSUSE w SDDM ignoruje samo `User=` w `sddm.conf.d`). Diagnostyka na żywym obrazie: `zenit-diag sddm`.
