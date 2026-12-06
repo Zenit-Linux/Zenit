@@ -5,6 +5,13 @@
 set -euo pipefail
 err() { echo "::error::$*"; exit 1; }
 
+# domyślna tapeta musi być w nakładce includes.chroot (after.packages to katalog skryptów — pliki z podkatalogów zlb pomija)
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+[ -f "$root/includes.chroot/usr/share/wallpapers/Wallpaper6.png" ] || err "brak includes.chroot/usr/share/wallpapers/Wallpaper6.png — domyślna tapeta Zenit Linux musi być w nakładce includes.chroot, a nie w after.packages."
+if [ -d "$root/after.packages" ] && [ -n "$(find "$root/after.packages" -mindepth 1 -type d 2>/dev/null)" ]; then
+  err "after.packages/ zawiera podkatalogi — zlb traktuje ten katalog wyłącznie jako skrypty i je pomija. Pliki systemowe (np. tapety) umieść w includes.chroot/."
+fi
+
 case "$INSTALLER_MODE" in fullscreen|live-desktop|none) ;; *) err "installer_mode: fullscreen | live-desktop | none";; esac
 DESKTOP="${DESKTOP:-none}"
 if [ "$INSTALLER_MODE" = "live-desktop" ]; then
