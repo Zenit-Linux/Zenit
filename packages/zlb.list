@@ -29,6 +29,9 @@ kbd
 # bootloader i narzędzia obrazu (potrzebne w systemie docelowym)
 grub2
 [arch=x86_64] grub2-i386-pc grub2-x86_64-efi shim
+# efibootmgr: grub2-install --target=x86_64-efi zapisuje przez niego wpis rozruchowy w NVRAM. packages.recommends = false,
+# więc bez jawnego wpisu pakietu nie ma, a instalacja kończyła się „bootloader … grub2-install … returned error code 1”.
+[arch=x86_64] efibootmgr
 
 # system plików (instalator domyślnie Btrfs)
 btrfsprogs e2fsprogs xfsprogs dosfstools
