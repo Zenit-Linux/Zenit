@@ -75,7 +75,7 @@ dist = "dist"
 fullscreen_packages = ["openbox", "sddm", "zenity", "dejavu-fonts", "xsetroot", "xset", "xauth", "xterm", "xorg-x11-server", "xf86-input-libinput"]
 compile = "auto"             # skrypty /usr/bin/zenit-* (#!/usr/bin/zsi) → natywne binarki zzc-em (CI: yes)
 # logo marki dla Calamares (pobierane przy budowie; adres „blob” z GitHuba zamieniany na raw). Dopóki pliku pod adresem nie ma, zlb wstawia znak zastępczy.
-logo_url = "https://github.com/Zenit-Linux/website/blob/main/images/logo.png"
+logo_url = "https://github.com/Zenit-Linux/website/blob/main/images/icon.png"
 
 # Środowisko graficzne trybu live — tylko dla installer.mode = "live-desktop" (id z katalogu instalatora: plasma, gnome, xfce, …).
 # Przy fullscreen/none musi zostać puste: środowisko wybiera wtedy użytkownik w samym instalatorze.
