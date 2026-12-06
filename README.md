@@ -60,10 +60,41 @@ sudo zlb build --set distro.base=leap --set distro.base_version=16.0 --set insta
 zlb.toml                  manifest (domyślnie: Tumbleweed, zenitd, instalator fullscreen)
 packages/zlb.list         pakiety obrazu (warunki [base=…] [mode=…] [atomic=…] [desktop=…])
 includes.chroot/          pliki nakładane na system
-hooks/, after.packages/   skrypty w chroot / na hoście
+hooks/, after.packages/   skrypty w chroot / na hoście (TYLKO skrypty — pliki systemowe idą do includes.chroot/)
 scripts/ci/               skrypty workflow (validate / fetch-tool / build-ztools / build)
 .github/workflows/build.yml
 ```
+
+## Tapety
+
+Tapety leżą w `includes.chroot/usr/share/wallpapers/` (`Wallpaper.png`, `Wallpaper1…6.png`), więc trafiają do rootfs, do
+squashfs obrazu live i — przez `unpackfs` Calamaresa — do zainstalowanego systemu. **Nie umieszczaj ich w `after.packages/`:** zlb
+traktuje ten katalog wyłącznie jako skrypty (skan bez rekurencji), więc pliki z podkatalogów nigdy nie trafiały do obrazu
+(`scripts/ci/validate.sh` i `zlb check` ostrzegają przed takim układem).
+
+**Domyślna tapeta: `Wallpaper6.png`** w każdym środowisku (wybór w `/etc/zenit/wallpaper.conf` z repozytorium Installer, klucz `DEFAULT_WALLPAPER`):
+
+1. `hooks/60-wallpaper.sh` (chroot, po instalatorze) sprawdza, że tapeta jest w obrazie (brak = błąd budowy) i uruchamia `/usr/lib/zenit/wallpaper-setup` — systemowe ustawienia dla trybu live-desktop;
+2. instalator (moduł Calamares `zenitwallpaper`, po `zenitdesktopjob`) dokopiuje tapety, gdyby ich zabrakło, i ponawia `wallpaper-setup` po zainstalowaniu wybranych środowisk;
+3. przy pierwszym logowaniu użytkownika `zenit-wallpaper` ustawia tapetę natywnie dla danego środowiska (jednorazowo, potem nie nadpisuje wyboru użytkownika).
+
+Szczegóły i lista środowisk: README repozytorium Installer, sekcja „Domyślna tapeta”.
+
+## Firmware i sprzęt
+
+`packages/zlb.list` zawiera `kernel-firmware-all` oraz długą listę pakietów **opcjonalnych** (`?nazwa`): firmware dźwięku/Bluetooth/modemów,
+mikrokody, narzędzia sprzętowe (hwinfo, fwupd, smartmontools, nvme-cli…), NTFS/exFAT/F2FS/LVM/RAID/LUKS, Mesa + Vulkan + VA-API,
+sterowniki X11 starszych kart, PipeWire/ALSA (UCM), CUPS/SANE, narzędzia gości VM (VMware, QEMU, VirtualBox, Hyper-V) i czcionki.
+Pakiet opcjonalny, którego nie ma w danej bazie (Tumbleweed/Slowroll/Leap), kończy się ostrzeżeniem w logu, a nie błędem budowy.
+**Wymaga zlb z obsługą `?`** (zmiana w repozytorium zlb: `pkglist.zsharp`, `packages.zsharp`) — wypchnij oba repozytoria razem.
+Zamknięte sterowniki NVIDIA nie są w repozytoriach openSUSE; obraz używa nouveau/Mesa.
+
+## Aplikacje domyślne (instalowane przez instalator)
+
+Firefox **nie** jest instalowany. Instalator (moduł `zenitapps` w repozytorium Installer) doinstalowuje i ustawia jako domyślne:
+przeglądarka **Midori**, terminal **kitty**, edytor **CudaText**, monitorowanie **Monitorix**, zdjęcia **nomacs**, filmy **mpv**,
+muzyka **DeaDBeeF**, pliki **PCManFM**, dokumenty **LibreOffice**, archiwa **PeaZip**. Szczegóły i kolejność prób (rpm → Flatpak →
+tarball) w README repozytorium Installer.
 
 ## Do zweryfikowania przy pierwszej budowie
 
