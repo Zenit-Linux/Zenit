@@ -2,6 +2,7 @@
 # nazwa | @pattern:nazwa | -blokada | !usuń-po-instalacji | nazwa@repo | [warunek] nazwa | %include plik
 # Warunki: arch, profile, init, tag, base (tumbleweed|slowroll|leap), mode (none|fullscreen|live-desktop),
 #          atomic (yes|no), desktop (id środowiska)
+# ?nazwa = pakiet opcjonalny (zlb: brak pakietu/konflikt = ostrzeżenie, nie błąd)
 # Pakiet wydania bazy (openSUSE-release / Leap-release), instalator, środowisko, atomic i Z# dokłada zlb z manifestu.
 
 # baza
@@ -42,3 +43,37 @@ gcc make
 
 # systemd bywa wciągany jako zależność: zpm (atrapa + blokady) albo, bez zpm, rpm -e --nodeps po instalacji
 [init=zenitd] !systemd
+
+# ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+# SPRZĘT: firmware, sterowniki, narzędzia — żeby Zenit Linux działał na jak największej liczbie komputerów.
+# Wszystko poniżej to pakiety OPCJONALNE (?nazwa, wymaga zlb z obsługą `?`): instalowane pojedynczo po głównej transakcji,
+# a brak pakietu w danej bazie (Tumbleweed / Slowroll / Leap) albo konflikt to ostrzeżenie w logu, nie błąd budowy.
+# Zainstalowany system dziedziczy to z obrazu (unpackfs). Zamknięte sterowniki NVIDIA nie są w repozytoriach openSUSE
+# (osobne repozytorium nvidia) — obraz używa sterownika nouveau/Mesa.
+# ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+# firmware (kernel-firmware-all wyżej obejmuje WiFi, Ethernet, GPU, Bluetooth, DVB, kamery…) + dźwięk, modemy
+?sof-firmware ?alsa-firmware ?bluez-firmware ?b43-firmware ?b43legacy-firmware ?wireless-regdb ?kernel-firmware-iwlwifi ?kernel-firmware-realtek ?kernel-firmware-atheros ?kernel-firmware-brcm ?kernel-firmware-mediatek ?kernel-firmware-amdgpu ?kernel-firmware-intel ?kernel-firmware-nvidia ?kernel-firmware-qualcomm ?kernel-firmware-bluetooth ?kernel-firmware-ath10k ?kernel-firmware-ath11k ?kernel-firmware-ath12k
+
+# diagnostyka i obsługa sprzętu
+?hwinfo ?pciutils ?usbutils ?lshw ?dmidecode ?lm_sensors ?smartmontools ?nvme-cli ?hdparm ?fwupd ?cpupower ?parted ?gptfdisk ?acpid ?upower ?udisks2 ?usb_modeswitch ?usb_modeswitch-data ?ModemManager ?mobile-broadband-provider-info ?iio-sensor-proxy ?thermald ?power-profiles-daemon ?bluez ?bluez-obexd ?libinput-tools
+
+# systemy plików i dyski (btrfs/ext/xfs/fat są wyżej): NTFS, exFAT, F2FS, szyfrowanie, LVM, RAID
+?ntfs-3g ?ntfsprogs ?exfatprogs ?f2fs-tools ?mtools ?cryptsetup ?lvm2 ?mdadm ?btrfsmaintenance
+
+# grafika: Mesa (OpenGL/Vulkan/VA-API), sterowniki X11 dla starszych kart, akceleracja wideo
+?Mesa-dri ?Mesa-gallium ?Mesa-libva ?Mesa-libGL1 ?Mesa-libEGL1 ?Mesa-vulkan-device-select ?libva-utils ?libvdpau ?vulkan-tools
+?xf86-video-amdgpu ?xf86-video-ati ?xf86-video-nouveau ?xf86-video-vesa ?xf86-video-fbdev ?xf86-video-vmware ?xf86-video-qxl ?xf86-input-wacom ?xf86-input-evdev
+[arch=x86_64] ?libvulkan_intel ?libvulkan_radeon ?libvulkan_lvp ?libvulkan_nouveau ?intel-media-driver ?libvdpau_va_gl ?libva-vdpau-driver
+
+# dźwięk (PipeWire + ALSA + profile UCM dla nowych laptopów)
+?pipewire ?pipewire-alsa ?pipewire-pulseaudio ?wireplumber ?alsa-utils ?alsa-ucm-conf ?alsa-plugins
+
+# drukowanie i skanowanie
+?cups ?cups-filters ?sane-backends ?sane-airscan ?ipp-usb ?hplip ?gutenprint
+
+# maszyny wirtualne (goście): VMware, KVM/QEMU, VirtualBox, Hyper-V
+[arch=x86_64] ?open-vm-tools ?qemu-guest-agent ?spice-vdagent ?virtualbox-guest-tools ?hyper-v
+
+# czcionki i lokalizacja (polskie znaki, emoji, CJK) — żeby niczego nie brakowało na ekranie
+?noto-sans-fonts ?noto-coloremoji-fonts ?google-noto-sans-cjk-fonts ?dejavu-fonts ?liberation-fonts ?glibc-locale
