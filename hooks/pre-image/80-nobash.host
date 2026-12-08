@@ -1,0 +1,28 @@
+#!/bin/sh
+# Próba usunięcia basha z obrazu — BEZPIECZNA: tylko gdy rpm sam na to pozwala.
+#
+# Zasady (żeby niczego nie zepsuć):
+#   * `rpm -e` BEZ --nodeps — rpm odmówi, jeśli coś wymaga basha (dracut, skrypty %post: Requires /bin/sh, /bin/bash),
+#   * nigdy `zypper rm` (usunąłby razem z bashem wszystko, co od niego zależy — dracut = koniec aktualizacji jądra),
+#   * nie usuwamy, gdy /bin/sh należy do pakietu bash (bez innej powłoki POSIX system przestałby się uruchamiać:
+#     skrypty instalatora i Calamaresa używają #!/bin/sh) ani gdy brak fisha (nie byłoby jak się zalogować).
+# W praktyce na openSUSE bash zostaje (nic z powyższego nie jest spełnione) — hook zapisuje powód w /etc/zenit/shell-status.
+# Etap pre-image: po cleanup, rootfs odmontowany, więc nic w budowie już basha nie potrzebuje.
+set -u
+R="${ZLB_ROOTFS:?brak ZLB_ROOTFS}"
+STATUS="$R/etc/zenit/shell-status"
+status() { mkdir -p "$R/etc/zenit"; printf '%s\n' "$*" > "$STATUS"; echo "80-nobash: $*"; }
+
+rpm --root "$R" -q bash >/dev/null 2>&1 || { status "bash: nie jest zainstalowany"; exit 0; }
+[ -x "$R/usr/bin/fish" ] || { status "bash: zostaje (brak fisha — nie ma czym go zastąpić)"; exit 0; }
+owner="$(rpm --root "$R" -qf /bin/sh 2>/dev/null | head -n1)"
+case "$owner" in
+    bash-*) status "bash: zostaje (/bin/sh należy do pakietu bash; bez innej powłoki POSIX system by się nie uruchomił)"; exit 0 ;;
+esac
+if ! out="$(rpm --root "$R" -e --test bash 2>&1)"; then
+    status "bash: zostaje (wymagają go inne pakiety: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-300))"
+    exit 0
+fi
+if rpm --root "$R" -e bash >/dev/null 2>&1; then status "bash: USUNIĘTY (nic go nie wymagało)"
+else status "bash: zostaje (rpm -e nie powiodło się)"; fi
+exit 0
