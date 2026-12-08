@@ -80,6 +80,16 @@ traktuje ten katalog wyłącznie jako skrypty (skan bez rekurencji), więc pliki
 
 Szczegóły i lista środowisk: README repozytorium Installer, sekcja „Domyślna tapeta”.
 
+## Powłoka: fish, fastfetch, bash
+
+`packages/zlb.list` instaluje `fish` i `fastfetch`; `zlb.toml` ustawia fisha jako powłokę roota (`users.root_shell`) i konta live (`live.shell`) — wymaga zlb z tymi
+kluczami (gdy fisha nie ma w obrazie, zlb ostrzega i zostawia `/bin/bash`). fish nie czyta `/etc/profile.d/*.sh`, więc `ZS_HOME` i ścieżki snap/flatpak ustawia
+`includes.chroot/etc/fish/conf.d/zenit-env.fish`. `?flatpak ?snapd` są w obrazie opcjonalnie (instalator doinstaluje je w systemie docelowym, jeśli ich brak).
+
+**Bash zostaje w systemie** — świadomie: wymagają go `dracut` (initramfs i aktualizacje jądra) oraz skrypty rpm (`/bin/sh`), a zlb woła go w chroocie przy każdym etapie.
+`hooks/pre-image/80-nobash.host` próbuje go usunąć bezpiecznie (`rpm -e` bez `--nodeps`, tylko gdy `/bin/sh` nie należy do pakietu bash i nic go nie wymaga) i zapisuje wynik
+w `/etc/zenit/shell-status`; na openSUSE odmówi, więc nic się nie zepsuje.
+
 ## Firmware i sprzęt
 
 `packages/zlb.list` zawiera `kernel-firmware-all` oraz długą listę pakietów **opcjonalnych** (`?nazwa`): firmware dźwięku/Bluetooth/modemów,
