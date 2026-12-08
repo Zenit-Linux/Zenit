@@ -10,6 +10,15 @@ filesystem glibc glibc-locale-base timezone
 bash coreutils util-linux findutils grep sed gawk less nano which procps psmisc
 zypper rpm shadow sudo
 
+# powłoka użytkownika: fish (domyślna powłoka roota, konta live i nowych kont z instalatora) + fastfetch.
+# bash zostaje w obrazie: wymagają go dracut i skrypty rpm (`Requires: /bin/sh`), a zlb woła go w chroocie przy każdym etapie.
+# Hook hooks/pre-image/80-nobash.host próbuje go usunąć bezpiecznie (rpm -e BEZ --nodeps) — nic się nie zepsuje, gdy coś go wymaga.
+fish fastfetch
+# menedżery pakietów aplikacji (Flatpak, Snap od Canonical): opcjonalne w obrazie — moduł instalatora zenitapps i tak doinstaluje
+# je w systemie docelowym, jeśli ich w nim brak (snapd w razie potrzeby z repozytorium system:snappy). Snap wymaga systemd,
+# więc przy init=zenitd działa tylko po stronie pakietu/CLI.
+?flatpak ?snapd
+
 # jądro, firmware, initramfs live
 kernel-default kernel-firmware-all dracut kmod udev
 # dracut: moduł dmsquash-live wymaga modułu `dm` (dmsetup + reguły udev) oraz img-lib (tar/gzip/cpio/xz) — bez nich
