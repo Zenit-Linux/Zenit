@@ -44,6 +44,7 @@ remove_systemd = true
 # ── konta ──
 # root w obrazie live: hasło "zenit" (zainstalowany system dostaje hasło roota z instalatora — Calamares: setRootPassword)
 [users]
+root_shell = "/usr/bin/fish"   # fish; gdy go nie ma w obrazie, zlb ostrzega i zostawia /bin/bash
 root_password_hash = "$6$zenitroot$lwYZc4PrAWNR2JzGM6agAD8viedu/QNHTs6BKOveBSVsXc/plYJXaaibwhMsLmwQUfgOBr/h8IBENZkXwP44N1"
 lock_root = false
 
@@ -54,6 +55,7 @@ user = "live"
 # hasło konta live: "live" (logowanie na konsoli tty / awaryjnie). Puste = konto bez hasła, a PAM w openSUSE odrzuca puste hasła.
 password_hash = "$6$zenitlive$EHedq9i4wMzjye/WIqI3o55jF62JNrZEG9p20iJkKCS8NB4OQKEqH4gunmQvWKTvjfdepionhfrxTlvYQlv6n."
 autologin = true
+shell = "/usr/bin/fish"
 groups = ["wheel", "audio", "video", "input", "systemd-journal"]
 
 [boot]
